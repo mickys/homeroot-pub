@@ -1,0 +1,32 @@
+# Copy to a name for the fixture. Set the three gang names.
+# Set gangN_restore to RESTORE_DEFAULT_ON only for a gang that is on
+# when you flash, so the first boot does not click it off.
+
+substitutions:
+  node_name: tx3c-example
+  gang1_name: "Gang 1"
+  gang2_name: "Gang 2"
+  gang3_name: "Gang 3"
+  gang1_restore: RESTORE_DEFAULT_OFF
+  gang2_restore: RESTORE_DEFAULT_OFF
+  gang3_restore: RESTORE_DEFAULT_OFF
+
+packages:
+  tx3c: !include tx3c.yaml
+
+# These are ordered action arrays. Replace these sample logs with one or more
+# http_request.post actions to the owned lights or peer switch.
+script:
+  - id: gang_1_actions
+    then:
+      - logger.log: "Gang 1 action 1"
+      # Add any number of actions here.
+  - id: gang_2_actions
+    then:
+      - logger.log: "Gang 2 action 1"
+  - id: gang_3_actions
+    then:
+      - logger.log: "Gang 3 action 1"
+  - id: peer_all_off_local
+    then:
+      - logger.log: "Turn off every light owned by this switch"

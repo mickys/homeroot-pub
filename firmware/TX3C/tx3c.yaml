@@ -1,0 +1,129 @@
+# Sonoff TX3C / T0 / T1 3-gang. ESP8285, 1 MB flash.
+# GPIO map shared by the T1/T3 3-gang and the TX T0US3C template:
+#   GPIO0 button 1, GPIO9 button 2, GPIO10 button 3
+#   GPIO12 relay 1, GPIO5 relay 2, GPIO4 relay 3
+#   GPIO13 link LED, active low
+# A lamp file overrides the substitutions. The first image is serial.
+# Stock eWeLink does not accept this file over the air.
+
+substitutions:
+  node_name: tx3c
+  gang1_name: "Gang 1"
+  gang2_name: "Gang 2"
+  gang3_name: "Gang 3"
+  gang1_restore: RESTORE_DEFAULT_OFF
+  gang2_restore: RESTORE_DEFAULT_OFF
+  gang3_restore: RESTORE_DEFAULT_OFF
+  PeerControlPort: 6054
+
+esphome:
+  name: ${node_name}
+  min_version: 2026.1.0
+
+esp8266:
+  board: esp01_1m
+  restore_from_flash: true
+
+wifi:
+  ssid: !secret wifi_network
+  password: !secret wifi_password
+  min_auth_mode: WPA2
+  fast_connect: true
+  ap:
+    ssid: "${node_name} Fallback"
+    password: !secret fallback_wifi_password
+
+logger:
+  baud_rate: 0
+
+http_request:
+  timeout: 1s
+  verify_ssl: false
+
+external_components:
+  - source:
+      type: local
+      path: components
+    components:
+      - peer_api
+
+peer_api:
+  port: ${PeerControlPort}
+  authorization: !secret local_control_authorization
+  on_all_off:
+    then:
+      - script.execute: peer_all_off_local
+
+api:
+  # No native client is required. The default 15 minute timer would reboot
+  # the switch the same way it rebooted the ceilings.
+  reboot_timeout: 0s
+  actions:
+    - action: restart
+      description: Safely restart this switch.
+      then:
+        - lambda: App.safe_reboot();
+
+ota:
+  platform: esphome
+  password: !secret ota_password
+
+binary_sensor:
+  - platform: gpio
+    pin:
+      number: GPIO0
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+    id: button_1
+    on_press:
+      then:
+        - script.execute: gang_1_actions
+        - switch.toggle: gang_1
+  - platform: gpio
+    pin:
+      number: GPIO9
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+    id: button_2
+    on_press:
+      then:
+        - script.execute: gang_2_actions
+        - switch.toggle: gang_2
+  - platform: gpio
+    pin:
+      number: GPIO10
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+    id: button_3
+    on_press:
+      then:
+        - script.execute: gang_3_actions
+        - switch.toggle: gang_3
+
+switch:
+  - platform: gpio
+    pin: GPIO12
+    id: gang_1
+    name: ${gang1_name}
+    restore_mode: ${gang1_restore}
+  - platform: gpio
+    pin: GPIO5
+    id: gang_2
+    name: ${gang2_name}
+    restore_mode: ${gang2_restore}
+  - platform: gpio
+    pin: GPIO4
+    id: gang_3
+    name: ${gang3_name}
+    restore_mode: ${gang3_restore}
+status_led:
+  pin:
+    number: GPIO13
+    inverted: true
+

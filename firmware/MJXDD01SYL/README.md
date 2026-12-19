@@ -33,6 +33,8 @@ The ESPHome API is plaintext. OTA has a password. API actions:
 | `set_ble_gateway` | Store `host`, `port`, and `enable` |
 | `set_ble_gateway_key` | Store the 16-byte relay key as 32 hex digits |
 
+Each lamp also exposes the ESPHome local REST API on port 80 so owner switches can control it while Home Assistant is offline. For example, `POST /light/Bedroom%20ceiling/turn_off`. This uses HTTP Basic credentials from `local_control_username` and `local_control_password`; it does not encrypt HTTP traffic, so keep the web server on the trusted LAN. Light state changes continue to publish through the native ESPHome API.
+
 A value already stored on the lamp wins over the yaml: the restore switch, the saved light level, the remote, and the receiver. A stored record survives an OTA update.
 
 ## Findings
